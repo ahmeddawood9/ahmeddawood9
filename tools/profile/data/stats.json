@@ -5,15 +5,15 @@
   "followers": 4,
   "prs": 1,
   "merged": 0,
-  "this_year": 443,
-  "all_time": 455,
-  "streak": 3,
+  "this_year": 451,
+  "all_time": 463,
+  "streak": 4,
   "longest": 15,
   "since": "Oct 2023 (3y)",
   "languages": [
     [
       "C",
-      45.3
+      45.4
     ],
     [
       "Makefile",
@@ -21,7 +21,7 @@
     ],
     [
       "Python",
-      12.3
+      11.8
     ],
     [
       "Perl",
@@ -33,8 +33,8 @@
     ],
     [
       "Other",
-      15.2
+      15.6
     ]
   ],
-  "synced": "2026-12-08"
+  "synced": "2026-12-09"
 }
