@@ -272,17 +272,30 @@ def stats_panel(s):
 
 
 def stack_panel():
-    c = Canvas(W, 360, extra_css=PULSE)
-    c.prompt(PAD, 50, "systemctl status stack")
+    """`systemctl list-units`-style table: UNIT / ACTIVE / SUB / TOOLS.
+    The first tool in each row is the primary one and is highlighted."""
+    units = CFG["stack"]
+    x_unit, x_act, x_sub, x_tools = PAD + 24, PAD + 230, PAD + 310, PAD + 400
+    head_y, first_y, step = 84, 122, 36
+    last_y = first_y + (len(units) - 1) * step
+    c = Canvas(W, last_y + 44, extra_css=PULSE)
+    c.prompt(PAD, 50, "systemctl list-units --type=service stack")
+
+    for x, lab in ((x_unit, "UNIT"), (x_act, "ACTIVE"), (x_sub, "SUB"), (x_tools, "TOOLS")):
+        c.text(x, head_y, lab, 11, 400, T["muted"], ls=1)
+    c.line(PAD, head_y + 12.5, W - PAD, head_y + 12.5, T["rail"])
 
     look = {
         "active":   (T["signal"], "active",   "running"),
         "starting": (T["amber"],  "starting", "learning"),
         "queued":   (T["muted"],  "queued",   "next up"),
     }
-    for i, u in enumerate(CFG["stack"]):
-        y = 92 + i * 34
-        col, state, _ = look[u["state"]]
+    accent = T.get("accent", T["bright"])
+    for i, u in enumerate(units):
+        y = first_y + i * step
+        if i % 2:
+            c.rect(PAD - 8, y - 22, W - 2 * PAD + 16, 32, fill=T["panel"], r=4)
+        col, state, sub = look[u["state"]]
         if u["state"] == "active":
             c.raw(f'<circle cx="{PAD+6}" cy="{y-4}" r="4" fill="{col}"/>')
         elif u["state"] == "starting":
@@ -291,9 +304,19 @@ def stack_panel():
         else:
             c.raw(f'<circle cx="{PAD+6}" cy="{y-4}" r="4" fill="none" '
                   f'stroke="{col}" stroke-width="1.5" opacity=".7"/>')
-        c.text(PAD + 24, y, u["unit"], 13, 400, T["bright"])
-        c.text(PAD + 280, y, state, 12, 700, col)
-        c.text(PAD + 380, y, u["detail"], 12, 400, T["muted"])
+        c.text(x_unit, y, u["unit"], 13, 400, T["bright"])
+        c.text(x_act, y, state, 12, 700, col)
+        c.text(x_sub, y, sub, 12, 400, T["muted"])
+
+        tools = u.get("tools") or [t.strip() for t in u.get("detail", "").split(",") if t.strip()]
+        x = x_tools
+        for j, tool in enumerate(tools):
+            if j:
+                x = c.text(x, y, " \u00b7 ", 12, 400, T["muted"], op=.6)
+            x = c.text(x, y, tool, 12, 700 if j == 0 else 400,
+                       accent if j == 0 else T["body"])
+
+    c.line(PAD, last_y + 22.5, W - PAD, last_y + 22.5, T["rail"])
     return c
 
 
