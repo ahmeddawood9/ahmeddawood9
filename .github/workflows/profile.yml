@@ -3,8 +3,9 @@ name: Refresh profile
 on:
   schedule:
     # :23 rather than :00 — GitHub's shared runners are swamped on the hour
-    # and scheduled jobs queue. 07:23 UTC is 12:23 PKT.
-    - cron: "23 7 * * *"
+    # and scheduled jobs queue. 07:23 UTC is 12:23 PKT, 19:23 UTC is 00:23 PKT.
+    # Two runs a day so one delayed or dropped schedule doesn't leave it stale.
+    - cron: "23 7,19 * * *"
   workflow_dispatch:          # manual "Run workflow" button
   push:
     paths:
@@ -17,8 +18,8 @@ jobs:
   refresh:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
 
@@ -36,4 +37,11 @@ jobs:
           git config user.name  "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add assets tools/profile/data
-          git diff --cached --quiet || (git commit -m "Refresh profile" && git push)
+          if ! git diff --cached --quiet; then
+            # GitHub caches README images by URL, so a new ?v= on every image
+            # forces it to fetch the fresh SVGs instead of serving old ones.
+            sed -i -E 's#(\./assets/[A-Za-z0-9_-]+\.svg)(\?v=[0-9]+)?#\1?v=${{ github.run_id }}#g' README.md
+            git add README.md
+            git commit -m "Refresh profile"
+            git push
+          fi
