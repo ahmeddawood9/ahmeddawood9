@@ -10,6 +10,7 @@ on:
   push:
     paths:
       - "tools/profile/**"    # re-render immediately when you edit the config
+      - ".github/workflows/profile.yml"
 
 permissions:
   contents: write
